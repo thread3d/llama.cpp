@@ -2249,7 +2249,7 @@ int ggml_metal_op_gated_delta_net(ggml_metal_op_t ctx, int idx) {
     const ggml_tensor * fold_dst = fusion ? ggml_metal_gdn_fold_dst(ctx, idx) : nullptr;
 
     ggml_metal_gdn_l2 l2q, l2k;
-    const bool use_raw = ggml_get_op_params_i32(op, 1) != 0;
+    const bool use_raw = op->src[6] == NULL && ggml_get_op_params_i32(op, 1) != 0;
     const bool use_l2q = fusion && ggml_metal_gdn_l2_src(ctx->graph(), op->src[0], l2q);
     const bool use_l2k = fusion && ggml_metal_gdn_l2_src(ctx->graph(), op->src[1], l2k);
 

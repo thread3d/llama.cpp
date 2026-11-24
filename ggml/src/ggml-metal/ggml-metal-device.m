@@ -2248,6 +2248,11 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
         case GGML_OP_ROLL:
             return ggml_is_contiguous(op->src[0]);
         case GGML_OP_FLASH_ATTN_EXT:
+            // indexed bias (src[6]/src[7], upstream after this backend's fork point) is not
+            // implemented here: decline it and let the CPU run it
+            if (ggml_flash_attn_ext_has_indexed_bias(op)) {
+                return false;
+            }
             // kv_rows (unified/multi-seq KV, upstream after this backend's fork point) selects
             // rows per q slice and is not implemented here: decline it and let the CPU run it
             if (op->src[5] != NULL) {
@@ -2428,6 +2433,11 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
         case GGML_OP_RWKV_WKV7:
             return true;
         case GGML_OP_GATED_DELTA_NET:
+            // replay of pending tokens (src[6], upstream after this backend's fork point) is
+            // not implemented here: decline it and let the CPU run it
+            if (op->src[6] != NULL) {
+                return false;
+            }
             // wave64: the kernel reduces within 32-lane halves (gdn_sum32).
             return (has_simdgroup_reduction || wave64_decode) && op->src[2]->ne[0] % 32 == 0;
         case GGML_OP_TURBO_WHT:
@@ -3028,7 +3038,7 @@ void ggml_metal_buffer_memset_tensor(ggml_metal_buffer_t buf, struct ggml_tensor
             id<MTLBlitCommandEncoder> encoder = [cmd_buf blitCommandEncoder];
 
             [encoder fillBuffer:bid_dst.metal
-                          range:NSMakeRange(bid_dst.offs, bid_dst.offs + size)
+                          range:NSMakeRange(bid_dst.offs, size)
                           value:value];
 
             [encoder endEncoding];
