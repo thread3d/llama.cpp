@@ -90,10 +90,9 @@ Binaries land in `build-macpro31-cpu/bin`.
 ## Verification on this machine
 
 The branch tip (`3a66096`, llama.cpp build 12833, upstream `ca123ba`, 2026-11-27) was verified with
-the full CTest suite and the build script's own checks. The 87-commit upstream merge applied without
-textual conflicts, and the result matches the build 12743 suite exactly — nothing new fails. This
-merge rebuilt and re-tested the tree; it did not re-measure throughput, so the numbers below still
-describe build 12743.
+the full CTest suite, the build script's own checks, and a complete re-measurement of the 7-thread
+suite on 2026-11-30 (208 runs). The 87-commit upstream merge applied without textual conflicts, and
+the result matches the build 12743 suite exactly — nothing new fails.
 
 - `ctest`: **71 of 74 tests pass**, one is skipped and two cannot run on this OS.
 - `scripts/build-macpro31.sh check` (`test-quantize-fns`, `test-gguf`, `test-sampling`,
@@ -126,15 +125,15 @@ across nine architectures and contexts up to 4096, is in
 
 Every number comes from `scripts/bench-macpro31.sh`, which is committed so the sweep can be
 repeated. The raw llama-bench records are in `docs/macpro31/bench-context.jsonl`,
-`bench-quant.jsonl` and `bench-wide-7t.jsonl`; `scripts/plot-macpro31.py` turns them into the
-charts and `docs/macpro31/results.csv`.
+`bench-quant.jsonl` and `bench-wide-12833-7t.jsonl` (the 34-file coverage set); `plot-macpro31.py`
+turns them into the charts and `docs/macpro31/results.csv`. All of them describe build 12833.
 
 ### Method
 
 - `llama-bench`, CPU backend, **7 threads**, batch and ubatch at their defaults, Flash Attention
-  `auto`. The build is 12743 (`57654b8`, upstream `abca6920`) with GCC 10.2 and `-DGGML_OPENMP=OFF`.
+  `auto`. The build is 12833 (`3a66096`, upstream `ca123ba`) with GCC 10.2 and `-DGGML_OPENMP=OFF`.
 - **Why 7 and not 8.** Eight worker threads on eight cores leaves no headroom for the rest of the
-  system, and generation collapses: on this machine 0.5B q4_K_M measures about 15 tokens/s at 7
+  system, and generation collapses: on this machine 0.5B q4_K_M measures about 16 tokens/s at 7
   threads and 3.3 at 8, with the same build and the same model, reproducibly. 7 threads leaves one
   core free; 6 leaves two and is now the recommended default, at 88 percent of the prefill and no
   loss of generation. The full 4/6/7 series is in `build-macpro31-scale.md`.
@@ -159,15 +158,15 @@ charts and `docs/macpro31/results.csv`.
 
 | model | depth | n | tokens/s | sd |
 |---|---|---|---|---|
-| Qwen2.5-0.5B q4_K_M | 0 | 4 | 58.50 | 0.63 |
-| Qwen2.5-0.5B q4_K_M | 256 | 4 | 56.60 | 0.64 |
-| Qwen2.5-0.5B q4_K_M | 1024 | 4 | 53.11 | 0.78 |
-| Llama-3.2-1B q4_K_M | 0 | 4 | 33.08 | 0.06 |
-| Llama-3.2-1B q4_K_M | 256 | 4 | 31.90 | 0.35 |
-| Llama-3.2-1B q4_K_M | 1024 | 4 | 29.15 | 0.35 |
-| Qwen2.5-1.5B q4_K_M | 0 | 4 | 23.51 | 0.13 |
-| Qwen2.5-1.5B q4_K_M | 256 | 4 | 22.71 | 0.14 |
-| Qwen2.5-1.5B q4_K_M | 1024 | 4 | 20.53 | 0.27 |
+| Qwen2.5-0.5B q4_K_M | 0 | 4 | 58.62 | 0.16 |
+| Qwen2.5-0.5B q4_K_M | 256 | 4 | 56.94 | 0.31 |
+| Qwen2.5-0.5B q4_K_M | 1024 | 4 | 53.31 | 0.54 |
+| Llama-3.2-1B q4_K_M | 0 | 4 | 33.06 | 0.05 |
+| Llama-3.2-1B q4_K_M | 256 | 4 | 32.09 | 0.06 |
+| Llama-3.2-1B q4_K_M | 1024 | 4 | 29.45 | 0.07 |
+| Qwen2.5-1.5B q4_K_M | 0 | 4 | 23.59 | 0.12 |
+| Qwen2.5-1.5B q4_K_M | 256 | 4 | 22.79 | 0.04 |
+| Qwen2.5-1.5B q4_K_M | 1024 | 4 | 20.62 | 0.03 |
 
 ### Token generation against context depth
 
@@ -175,15 +174,15 @@ charts and `docs/macpro31/results.csv`.
 
 | model | depth | n | tokens/s | sd |
 |---|---|---|---|---|
-| Qwen2.5-0.5B q4_K_M | 0 | 4 | 16.00 | 0.45 |
-| Qwen2.5-0.5B q4_K_M | 256 | 4 | 14.22 | 0.46 |
-| Qwen2.5-0.5B q4_K_M | 1024 | 4 | 12.59 | 0.35 |
-| Llama-3.2-1B q4_K_M | 0 | 4 | 7.80 | 0.07 |
-| Llama-3.2-1B q4_K_M | 256 | 4 | 7.17 | 0.19 |
-| Llama-3.2-1B q4_K_M | 1024 | 4 | 6.41 | 0.25 |
-| Qwen2.5-1.5B q4_K_M | 0 | 4 | 6.11 | 0.26 |
-| Qwen2.5-1.5B q4_K_M | 256 | 4 | 5.79 | 0.14 |
-| Qwen2.5-1.5B q4_K_M | 1024 | 4 | 5.21 | 0.05 |
+| Qwen2.5-0.5B q4_K_M | 0 | 4 | 16.00 | 0.36 |
+| Qwen2.5-0.5B q4_K_M | 256 | 4 | 14.64 | 0.13 |
+| Qwen2.5-0.5B q4_K_M | 1024 | 4 | 12.80 | 0.10 |
+| Llama-3.2-1B q4_K_M | 0 | 4 | 7.82 | 0.03 |
+| Llama-3.2-1B q4_K_M | 256 | 4 | 7.22 | 0.04 |
+| Llama-3.2-1B q4_K_M | 1024 | 4 | 6.50 | 0.02 |
+| Qwen2.5-1.5B q4_K_M | 0 | 4 | 6.24 | 0.06 |
+| Qwen2.5-1.5B q4_K_M | 256 | 4 | 5.77 | 0.08 |
+| Qwen2.5-1.5B q4_K_M | 1024 | 4 | 5.21 | 0.02 |
 
 ### Quantization at depth 0
 
@@ -193,14 +192,14 @@ All four are the same Qwen2.5-0.5B model, so this isolates the quantization form
 
 | quantization | test | n | tokens/s | sd |
 |---|---|---|---|---|
-| q4_0 | prompt | 4 | 70.88 | 0.44 |
-| q4_0 | generation | 4 | 17.41 | 0.15 |
-| q4_K_M | prompt | 4 | 58.38 | 0.74 |
-| q4_K_M | generation | 4 | 15.87 | 0.59 |
-| q8_0 | prompt | 4 | 57.42 | 0.87 |
-| q8_0 | generation | 4 | 12.11 | 0.18 |
-| f16 | prompt | 4 | 13.53 | 0.23 |
-| f16 | generation | 4 | 5.48 | 0.03 |
+| q4_0 | prompt | 4 | 71.31 | 0.44 |
+| q4_0 | generation | 4 | 17.58 | 0.03 |
+| q4_K_M | prompt | 4 | 58.36 | 0.66 |
+| q4_K_M | generation | 4 | 16.04 | 0.24 |
+| q8_0 | prompt | 4 | 57.71 | 0.60 |
+| q8_0 | generation | 4 | 12.29 | 0.18 |
+| f16 | prompt | 4 | 13.61 | 0.05 |
+| f16 | generation | 4 | 5.47 | 0.02 |
 
 ### Throughput against model size
 
@@ -209,26 +208,26 @@ All four are the same Qwen2.5-0.5B model, so this isolates the quantization form
 ## What the numbers say
 
 - **Prompt processing is now compute bound at a much higher rate.** Q4_K_M gives 58.4, 33.1 and
-  23.5 tokens/s for 0.63B, 1.24B and 1.78B, which is 73.6, 81.7 and 83.5 GFLOP/s effective (two
+  23.6 tokens/s for 0.63B, 1.24B and 1.78B, which is 74.2, 81.7 and 83.8 GFLOP/s effective (two
   operations per parameter). Before the SSSE3 kernels the same sweep worked out to about 21-26 GFLOP/s: the
   K-quant formats were running scalar reference code, so the vector unit sat idle.
 - **Generation is bandwidth bound and now at the memory ceiling.** 0.5B, 1B and 1.5B generate at
-  15.8, 7.8 and 6.2 tokens/s. With 0.49, 0.80 and 1.11 GB of weights those are 7.7, 6.3 and
-  6.8 GB/s read, against 7.14 GB/s measured for this machine with an 8-thread streaming probe. There
+  16.0, 7.8 and 6.2 tokens/s. With 0.49, 0.80 and 1.11 GB of weights those are 7.8, 6.3 and
+  6.9 GB/s read, against 7.14 GB/s measured for this machine with an 8-thread streaming probe. There
   is no headroom left; generation cannot be made faster without a faster memory system.
-- **Context costs both, and generation more.** From depth 0 to 1024, generation retains 80, 82 and
-  83 percent on the three models, while prompt processing retains 91, 89 and 87 percent. The
+- **Context costs both, and generation more.** From depth 0 to 1024, generation retains 80, 83 and
+  84 percent on the three models, while prompt processing retains 91, 89 and 87 percent. The
   attention pass reads the KV cache on every generated token and that read grows with the context,
   so the cost lands on generation.
 - **The old 4.4x advantage of Q4_0 over Q4_K_M is gone.** It was an artifact of `q4_K_M` having no
-  vector kernel on a CPU without AVX2. With kernels for both, q4_0 leads q4_K_M by 21 percent on
-  prefill (70.9 against 58.4) and 10 percent on generation (17.4 against 15.9). Q4_K_M remains the
+  vector kernel on a CPU without AVX2. With kernels for both, q4_0 leads q4_K_M by 22 percent on
+  prefill (71.3 against 58.4) and 10 percent on generation (17.6 against 16.0). Q4_K_M remains the
   better quality per byte, and on this machine it is no longer a throughput penalty.
-- **f16 is now the slow choice**, at 13.5 tokens/s prefill and 5.4 generation: four times the bytes
+- **f16 is now the slow choice**, at 13.6 tokens/s prefill and 5.5 generation: four times the bytes
   per weight of a 4-bit format, and no integer dot-product path to exploit.
 - **Practical advice for this machine:** the 0.5B is the model this CPU can hold a conversation with
-  (12-17 tokens/s generation, 53-58 prefill), the 1.5B is usable in batch or with patience (5.1-6.2
-  generation, 21-23 prefill), and anything larger belongs to the batch section of
+  (13-18 tokens/s generation, 53-59 prefill), the 1.5B is usable in batch or with patience (5.2-6.2
+  generation, 21-24 prefill), and anything larger belongs to the batch section of
   [`build-macpro31-scale.md`](build-macpro31-scale.md). On a machine that is somebody's desktop,
   `-t 6` is the better default: 88 percent of this prefill and no loss of generation.
 
