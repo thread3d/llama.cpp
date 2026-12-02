@@ -2250,7 +2250,7 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
         case GGML_OP_FLASH_ATTN_EXT:
             // indexed bias (src[6]/src[7], upstream after this backend's fork point) is not
             // implemented here: decline it and let the CPU run it
-            if (ggml_flash_attn_ext_has_indexed_bias(op)) {
+            if (ggml_flash_attn_ext_bias_is_indexed(op)) {
                 return false;
             }
             // kv_rows (unified/multi-seq KV, upstream after this backend's fork point) selects
@@ -2452,8 +2452,9 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
                 ggml_metal_type_is_ternary(op->src[0]->type)) {
                 return false;
             }
-            // the mat-mul/mat-vec kernels are instantiated only for f32 activations
-            if (op->src[1]->type != GGML_TYPE_F32) {
+            // quant scales (src[2]/src[3], upstream after this backend's fork point) are not
+            // applied by these kernels: decline them so the CPU computes the scaled product
+            if (ggml_get_src_scale(op, 0) != NULL || ggml_get_src_scale(op, 1) != NULL) {
                 return false;
             }
             // the mat-mul/mat-vec kernels are instantiated only for f32 activations
@@ -2507,6 +2508,15 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
             // scheduler falls back to the CPU instead of dereferencing a missing pipeline
             if (op->src[0]->type == GGML_TYPE_NVFP4 || op->src[0]->type == GGML_TYPE_F8_E4M3 ||
                 ggml_metal_type_is_ternary(op->src[0]->type)) {
+                return false;
+            }
+            // quant scales (src[3]/src[4], upstream after this backend's fork point) are not
+            // applied by these kernels: decline them so the CPU computes the scaled product
+            if (ggml_get_src_scale(op, 0) != NULL || ggml_get_src_scale(op, 1) != NULL) {
+                return false;
+            }
+            // the mul_mv_id/mul_mm_id kernels are instantiated only for f32 activations
+            if (op->src[1]->type != GGML_TYPE_F32) {
                 return false;
             }
             if (has_simdgroup_reduction) {
